@@ -43,3 +43,11 @@ out
 include
 PerformanceTests
 bin
+.claude
+CLAUDE.md
+
+# Claude Code
+.mcp.json
+.tracker/
+.claude/settings.local.json
+.claude/agent-memory-local/
