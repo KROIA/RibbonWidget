@@ -111,3 +111,10 @@ This project is licensed under the GNU Lesser General Public License v3.0 - see 
 
 ## Acknowledgments
 - Icons from [icons8.com](https://icons8.com/)
+
+## Changelog
+
+| Version | Date | Summary |
+|---|---|---|
+| [1.1.0](changelogs/1.1.0.md) | 2026-12-01 | Tab colors follow the palette (dark mode), `Ribbon::getTabBar()`, Enter/Return activates buttons |
+| [1.0.0](changelogs/1.0.0.md) | 2026-11-11 | Show/hide/select tabs from code, `QAction`-bound ribbon buttons, construction and teardown crash fixes |
