@@ -3,6 +3,7 @@
 #include "Utilities/DefaultIconLoader.h"
 #include <QAction>
 #include <QActionEvent>
+#include <QKeyEvent>
 
 namespace RibbonWidget
 {
@@ -64,6 +65,21 @@ namespace RibbonWidget
 		QToolButton::actionEvent(event);
 		if (event->action() && event->action() == defaultAction())
 			updateActionToolTip();
+	}
+
+	void RibbonButton::keyPressEvent(QKeyEvent* event)
+	{
+		// Space already clicks a QToolButton; Enter/Return should too
+		const Qt::KeyboardModifiers mods = event->modifiers();
+		if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
+			&& (mods == Qt::NoModifier || mods == Qt::KeypadModifier)
+			&& !event->isAutoRepeat())
+		{
+			animateClick();
+			event->accept();
+			return;
+		}
+		QToolButton::keyPressEvent(event);
 	}
 
 	void RibbonButton::updateActionToolTip()

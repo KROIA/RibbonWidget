@@ -101,7 +101,8 @@ connect(ribbon, &Ribbon::currentTabChanged, this, [](RibbonTab* tab) { /* ... */
 ```
 
 Other `Ribbon` functions: `isTabVisible(tab)`, `currentTab()`, `removeTab(tab)` (detaches the tab without
-deleting it, so it can be added again with `addTab`).
+deleting it, so it can be added again with `addTab`), `getTabBar()` (e.g. `ribbon->getTabBar()->setFocus()`
+to give the ribbon keyboard focus). A focused `RibbonButton` is activated with Space or Enter/Return.
 
 A complete example is in `examples/RibbonWidgetSandbox`.
 

@@ -106,6 +106,10 @@ namespace RibbonWidget
 	{
 		return m_tabWidget.data();
 	}
+	QTabBar* Ribbon::getTabBar() const
+	{
+		return m_tabWidget ? m_tabWidget->tabBar() : nullptr;
+	}
 
 	void Ribbon::selectVisibleNeighbour(int index)
 	{
@@ -189,18 +193,41 @@ namespace RibbonWidget
 		}
 
 
-		// Determine default colors
-		QColor bg = qApp->palette().color(QPalette::Window);
-		QColor mid = qApp->palette().color(QPalette::Mid);
-
 		// Note: the order in which the background/palette/stylesheet functions are
 		// called does matter. Should be same as in Qt designer.
 		m_tabWidget->setAutoFillBackground(true);
+		m_tabWidget->installEventFilter(this);
+		applyColors();
+	}
 
-		// Set stylesheet
-		QString styleSheetText = QString(
+	bool Ribbon::eventFilter(QObject* watched, QEvent* event)
+	{
+		if (watched == m_tabWidget
+			&& (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange))
+		{
+			// setStyleSheet() emits StyleChange, not PaletteChange, so this does not recurse
+			applyColors();
+		}
+		return QObject::eventFilter(watched, event);
+	}
+
+	void Ribbon::applyColors()
+	{
+		if (!m_tabWidget)
+			return;
+		const QPalette pal = m_tabWidget->palette();
+		const QColor bg = pal.color(QPalette::Window);
+		const QColor mid = pal.color(QPalette::Mid);
+		const QColor hl = pal.color(QPalette::Highlight);
+		// Hover: 25% highlight, 75% window
+		const QColor hover = QColor(
+			(hl.red() + 3 * bg.red()) / 4,
+			(hl.green() + 3 * bg.green()) / 4,
+			(hl.blue() + 3 * bg.blue()) / 4);
+
+		const QString styleSheetText = QString(
 			"QTabWidget::pane {"
-			"  border-top: 1px solid rgb(%4, %5, %6);"
+			"  border-top: 1px solid %2;"
 			"  position: absolute;"
 			"  top: -1px;"
 			"}"
@@ -214,35 +241,29 @@ namespace RibbonWidget
 			"}"
 			""
 			"QTabBar::tab::!selected {"
-			"  border-bottom: 1px solid rgb(%4, %5, %6);"
-			"  background-color:#ffffff;"
+			"  border-bottom: 1px solid %2;"
+			"  background-color: %1;"
 			"}"
 			""
 			"QTabBar::tab:selected {"
-			"  background-color: rgb(%1, %2, %3);"
-			"  border-top: 1px solid rgb(%4, %5, %6);"
-			"  border-right: 1px solid rgb(%4, %5, %6);"
-			"  border-left: 1px solid rgb(%4, %5, %6);"
-			"  border-bottom: 1px solid rgb(%1, %2, %3);"
+			"  background-color: %1;"
+			"  border-top: 1px solid %2;"
+			"  border-right: 1px solid %2;"
+			"  border-left: 1px solid %2;"
+			"  border-bottom: 1px solid %1;"
 			"}"
 			""
 			"QTabBar::tab:hover"
 			"{"
-			"  background-color: rgb(205, 232, 255);"
+			"  background-color: %3;"
 			"}"
 			""
 			"QTabBar::tab:selected:hover {"
-			"  background-color: rgb(%1, %2, %3);"
+			"  background-color: %1;"
 			"}"
-		).arg(bg.red()).arg(bg.green()).arg(bg.blue())
-			.arg(mid.red()).arg(mid.green()).arg(mid.blue());
+		).arg(bg.name(), mid.name(), hover.name());
 
 		m_tabWidget->setStyleSheet(styleSheetText);
-
-		// Set background color
-		QPalette pal = m_tabWidget->palette();
-		pal.setColor(QPalette::Window, Qt::white);
-		m_tabWidget->setPalette(pal);
 	}
 
 	void Ribbon::onTabTitleChanged(const QString& title)

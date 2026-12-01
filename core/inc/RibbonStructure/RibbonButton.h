@@ -7,6 +7,7 @@
 
 class QAction;
 class QActionEvent;
+class QKeyEvent;
 
 namespace RibbonWidget
 {
@@ -46,6 +47,9 @@ namespace RibbonWidget
 	protected:
 		/// Keeps the shortcut in the tooltip when the default action changes.
 		void actionEvent(QActionEvent* event) override;
+
+		/// Enter / Return click the focused button, like Space does.
+		void keyPressEvent(QKeyEvent* event) override;
 
 	private:
 		/// Set the tooltip to the default action's tooltip plus its shortcut.

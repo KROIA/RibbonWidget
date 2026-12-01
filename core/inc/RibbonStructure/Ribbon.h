@@ -2,6 +2,7 @@
 
 #include "RibbonWidget_base.h"
 #include <QTabWidget>
+#include <QTabBar>
 #include <QToolBar>
 #include <QPointer>
 
@@ -66,6 +67,12 @@ namespace RibbonWidget
 		QTabWidget* getTabWidget();
 		const QTabWidget* getTabWidget() const;
 
+		/// Get the tab bar of the ribbon, e.g. to give the ribbon keyboard focus:
+		/// `ribbon->getTabBar()->setFocus();`
+		///
+		/// \return The tab bar, or nullptr if the tab widget is already deleted
+		QTabBar* getTabBar() const;
+
 		/*
 		/// Add a tab to the ribbon.
 		///
@@ -120,7 +127,13 @@ namespace RibbonWidget
 		void onTabTitleChanged(const QString& title);
 		void onTabIconChanged(const QIcon& icon);
 		void updateCurrentTab();
+	protected:
+		/// Re-applies the tab colors when the tab widget's palette changes.
+		bool eventFilter(QObject* watched, QEvent* event) override;
+
 	private:
+		/// Build the tab stylesheet from the tab widget's current palette.
+		void applyColors();
 
 
 
