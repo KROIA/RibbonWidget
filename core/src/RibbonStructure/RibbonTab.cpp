@@ -166,17 +166,7 @@ namespace RibbonWidget
 
 	void RibbonTab::addButton(const QString& groupName, RibbonButton* button)
 	{
-		// Find ribbon group
-		RibbonButtonGroup* ribbonButtonGroup = nullptr;
-		for (int i = 0; i < m_layout->count(); i++)
-		{
-			RibbonButtonGroup* group = qobject_cast<RibbonButtonGroup*>(m_layout->itemAt(i)->widget());
-			if (group->getTitle().toLower() == groupName.toLower())
-			{
-				ribbonButtonGroup = group;
-				break;
-			}
-		}
+		RibbonButtonGroup* ribbonButtonGroup = findGroup(groupName);
 
 		if (ribbonButtonGroup != nullptr)
 		{
@@ -188,25 +178,27 @@ namespace RibbonWidget
 		{
 			// Group not found
 			// Add ribbon group
-			RibbonButtonGroup* group = new RibbonButtonGroup(this);
+			// the constructor adds the group to this tab
+			RibbonButtonGroup* group = new RibbonButtonGroup(groupName, this);
 			group->addButton(button);
-			addGroup(group);
 		}
+	}
+
+	RibbonButtonGroup* RibbonTab::findGroup(const QString& groupName) const
+	{
+		for (int i = 0; i < m_layout->count(); i++)
+		{
+			// skips the spacer item, which has no widget
+			RibbonButtonGroup* group = qobject_cast<RibbonButtonGroup*>(m_layout->itemAt(i)->widget());
+			if (group && group->getTitle().compare(groupName, Qt::CaseInsensitive) == 0)
+				return group;
+		}
+		return nullptr;
 	}
 
 	void RibbonTab::removeButton(const QString& groupName, RibbonButton* button)
 	{
-		// Find ribbon group
-		RibbonButtonGroup* ribbonButtonGroup = nullptr;
-		for (int i = 0; i < m_layout->count(); i++)
-		{
-			RibbonButtonGroup* group = qobject_cast<RibbonButtonGroup*>(m_layout->itemAt(i)->widget());
-			if (group->getTitle().toLower() == groupName.toLower())
-			{
-				ribbonButtonGroup = group;
-				break;
-			}
-		}
+		RibbonButtonGroup* ribbonButtonGroup = findGroup(groupName);
 
 		if (ribbonButtonGroup != nullptr)
 		{

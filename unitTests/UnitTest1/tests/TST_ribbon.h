@@ -30,6 +30,7 @@ public:
 		ADD_TEST(TST_ribbon::tabWithGroups);
 		ADD_TEST(TST_ribbon::initialOrientation);
 		ADD_TEST(TST_ribbon::removeGroupAndButton);
+		ADD_TEST(TST_ribbon::buttonsByGroupName);
 	}
 
 private:
@@ -580,5 +581,37 @@ private:
 		TEST_ASSERT(watch.isNull());
 		TEST_COMPARE(tab->groupCount(), 2);
 		delete b3;
+	}
+
+	TEST_FUNCTION(buttonsByGroupName)
+	{
+		TEST_START;
+		QToolBar toolBar;
+		Ribbon* ribbon = new Ribbon(&toolBar);
+		RibbonTab* tab = new RibbonTab("A", QIcon(), {}, ribbon);
+
+		// No groups yet: a new group named "New", added once
+		RibbonButton* b1 = new RibbonButton("B1", "", QIcon(), true);
+		tab->addButton("New", b1);
+		TEST_COMPARE(tab->groupCount(), 1);
+		RibbonButtonGroup* g = qobject_cast<RibbonButtonGroup*>(b1->parent());
+		TEST_ASSERT(g != nullptr);
+		TEST_ASSERT(g->getTitle() == "New");
+
+		// Same name (case ignored): same group
+		RibbonButton* b2 = new RibbonButton("B2", "", QIcon(), true);
+		tab->addButton("new", b2);
+		TEST_COMPARE(tab->groupCount(), 1);
+		TEST_COMPARE(g->buttonCount(), 2);
+
+		// Unknown name: no-op, no crash
+		RibbonButton* b3 = new RibbonButton("B3", "", QIcon(), true);
+		tab->removeButton("Missing", b3);
+		TEST_COMPARE(g->buttonCount(), 2);
+		delete b3;
+
+		tab->removeButton("New", b1);
+		TEST_COMPARE(g->buttonCount(), 1);
+		delete b1;
 	}
 };

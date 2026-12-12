@@ -109,6 +109,8 @@ namespace RibbonWidget
 	private:
 		/// Put the groups into consecutive cells for m_orientation, followed by the spacer.
 		void relayout();
+		/// The group with this title (case ignored), or nullptr.
+		RibbonButtonGroup* findGroup(const QString& groupName) const;
 
 		Ui::RibbonTab* ui;
 		QString m_title; ///< Name of the tab
