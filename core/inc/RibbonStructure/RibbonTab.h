@@ -3,6 +3,7 @@
 #include "RibbonWidget_base.h"
 #include <QWidget>
 #include <QIcon>
+#include <QColor>
 #include <QGridLayout>
 
 
@@ -56,6 +57,17 @@ namespace RibbonWidget
 		/// Get the icon of the tab.
 		QIcon getIcon() const;
 
+		/// Give the tab an accent colour, like Office's contextual tabs:
+		/// a coloured line on top of the tab (see Ribbon::setAccentLineWidth()), the selected tab
+		/// tinted with the colour, a tinted hover and the tab text in the palette's WindowText.
+		/// The colour stays with the tab when it moves, is hidden or is removed and added again.
+		///
+		/// \param[in] color The accent colour; an invalid QColor() removes the accent
+		void setAccentColor(const QColor& color);
+
+		/// \return The accent colour, invalid if the tab has none
+		QColor accentColor() const;
+
 		/// Add a group to the tab content.
 		///
 		/// \param[in] group
@@ -88,6 +100,7 @@ namespace RibbonWidget
 	signals: 
 		void titleChanged(const QString& title);
 		void iconChanged(const QIcon& icon);
+		void accentColorChanged(const QColor& color);
 
 	public slots:
 		void onOrientationChanged(Qt::Orientation o);
@@ -95,6 +108,7 @@ namespace RibbonWidget
 		Ui::RibbonTab* ui;
 		QString m_title; ///< Name of the tab
 		QIcon m_icon; ///< Icon of the tab
+		QColor m_accentColor; ///< Accent colour, invalid = none
 		QGridLayout* m_layout;
 		Qt::Orientation m_orientation;
 		QSpacerItem* m_spacer;

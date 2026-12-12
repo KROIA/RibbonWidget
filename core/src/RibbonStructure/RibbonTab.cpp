@@ -117,6 +117,18 @@ namespace RibbonWidget
 		return m_icon;
 	}
 
+	void RibbonTab::setAccentColor(const QColor& color)
+	{
+		if (color == m_accentColor)
+			return;
+		m_accentColor = color;
+		emit accentColorChanged(m_accentColor);
+	}
+	QColor RibbonTab::accentColor() const
+	{
+		return m_accentColor;
+	}
+
 	void RibbonTab::addGroup(RibbonButtonGroup* group)
 	{
 		m_layout->removeItem(m_spacer);

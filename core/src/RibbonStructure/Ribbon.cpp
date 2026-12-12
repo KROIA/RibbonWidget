@@ -5,9 +5,21 @@
 #include <QDebug>
 
 #include <QFrame>
+#include <QPainter>
+#include <QCursor>
+#include <vector>
 
 namespace RibbonWidget
 {
+	/// \return percent % of color over (100 - percent) % of base
+	static QColor blend(const QColor& color, const QColor& base, int percent)
+	{
+		return QColor(
+			(color.red() * percent + base.red() * (100 - percent)) / 100,
+			(color.green() * percent + base.green() * (100 - percent)) / 100,
+			(color.blue() * percent + base.blue() * (100 - percent)) / 100);
+	}
+
 	Ribbon::Ribbon(QToolBar* parent)
 		: QObject(parent)
 		, m_parent(parent)
@@ -42,7 +54,9 @@ namespace RibbonWidget
 		m_tabWidget->addTab(tab, tab->getIcon(), tab->getTitle());
 		connect(tab, &RibbonTab::titleChanged, this, &Ribbon::onTabTitleChanged);
 		connect(tab, &RibbonTab::iconChanged, this, &Ribbon::onTabIconChanged);
+		connect(tab, &RibbonTab::accentColorChanged, this, &Ribbon::onTabAccentColorChanged);
 		connect(this, &Ribbon::orientationChanged, tab, &RibbonTab::onOrientationChanged);
+		updateTabTextColor(tab);
 	}
 	void Ribbon::removeTab(RibbonTab* tab)
 	{
@@ -53,6 +67,7 @@ namespace RibbonWidget
 			return;
 		disconnect(tab, &RibbonTab::titleChanged, this, &Ribbon::onTabTitleChanged);
 		disconnect(tab, &RibbonTab::iconChanged, this, &Ribbon::onTabIconChanged);
+		disconnect(tab, &RibbonTab::accentColorChanged, this, &Ribbon::onTabAccentColorChanged);
 		disconnect(this, &Ribbon::orientationChanged, tab, &RibbonTab::onOrientationChanged);
 		if (index == m_tabWidget->currentIndex())
 			selectVisibleNeighbour(index);
@@ -109,6 +124,17 @@ namespace RibbonWidget
 	QTabBar* Ribbon::getTabBar() const
 	{
 		return m_tabWidget ? m_tabWidget->tabBar() : nullptr;
+	}
+
+	void Ribbon::setAccentLineWidth(int width)
+	{
+		m_accentLineWidth = qMax(0, width);
+		if (m_tabWidget)
+			m_tabWidget->tabBar()->update();
+	}
+	int Ribbon::accentLineWidth() const
+	{
+		return m_accentLineWidth;
 	}
 
 	void Ribbon::selectVisibleNeighbour(int index)
@@ -197,6 +223,9 @@ namespace RibbonWidget
 		// called does matter. Should be same as in Qt designer.
 		m_tabWidget->setAutoFillBackground(true);
 		m_tabWidget->installEventFilter(this);
+		// The tab backgrounds are painted by paintTabBar(), so hover must repaint the tab bar
+		m_tabWidget->tabBar()->setAttribute(Qt::WA_Hover);
+		m_tabWidget->tabBar()->installEventFilter(this);
 		// Qt does not always pass an application palette change on to a child widget with a
 		// style sheet, so listen to the application too (GH #4)
 		if (qApp)
@@ -206,6 +235,11 @@ namespace RibbonWidget
 
 	bool Ribbon::eventFilter(QObject* watched, QEvent* event)
 	{
+		if (m_tabWidget && watched == m_tabWidget->tabBar() && event->type() == QEvent::Paint)
+		{
+			paintTabBar(event);
+			return true;
+		}
 		const bool fromTabWidget = watched == m_tabWidget
 			&& (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange);
 		const bool fromApp = watched == qApp && event->type() == QEvent::ApplicationPaletteChange;
@@ -226,6 +260,8 @@ namespace RibbonWidget
 					if (!m_tabWidget->testAttribute(Qt::WA_SetPalette))
 						m_tabWidget->setPalette(QPalette());
 					applyColors();
+					for (int i = 0; i < m_tabWidget->count(); ++i)
+						updateTabTextColor(qobject_cast<RibbonTab*>(m_tabWidget->widget(i)));
 					}, Qt::QueuedConnection);
 			}
 		}
@@ -239,13 +275,8 @@ namespace RibbonWidget
 		const QPalette pal = m_tabWidget->palette();
 		const QColor bg = pal.color(QPalette::Window);
 		const QColor mid = pal.color(QPalette::Mid);
-		const QColor hl = pal.color(QPalette::Highlight);
-		// Hover: 25% highlight, 75% window
-		const QColor hover = QColor(
-			(hl.red() + 3 * bg.red()) / 4,
-			(hl.green() + 3 * bg.green()) / 4,
-			(hl.blue() + 3 * bg.blue()) / 4);
 
+		// The tab backgrounds are transparent: paintTabBar() paints them, per tab
 		const QString styleSheetText = QString(
 			"QTabWidget::pane {"
 			"  border-top: 1px solid %2;"
@@ -263,26 +294,17 @@ namespace RibbonWidget
 			""
 			"QTabBar::tab::!selected {"
 			"  border-bottom: 1px solid %2;"
-			"  background-color: %1;"
+			"  background-color: transparent;"
 			"}"
 			""
 			"QTabBar::tab:selected {"
-			"  background-color: %1;"
+			"  background-color: transparent;"
 			"  border-top: 1px solid %2;"
 			"  border-right: 1px solid %2;"
 			"  border-left: 1px solid %2;"
 			"  border-bottom: 1px solid %1;"
 			"}"
-			""
-			"QTabBar::tab:hover"
-			"{"
-			"  background-color: %3;"
-			"}"
-			""
-			"QTabBar::tab:selected:hover {"
-			"  background-color: %1;"
-			"}"
-		).arg(bg.name(), mid.name(), hover.name());
+		).arg(bg.name(), mid.name());
 
 		if (styleSheetText == m_tabWidget->styleSheet())
 			return;
@@ -292,6 +314,88 @@ namespace RibbonWidget
 		m_tabWidget->setStyleSheet(styleSheetText);
 		if (ownPalette)
 			m_tabWidget->setPalette(pal);
+	}
+
+	void Ribbon::paintTabBar(QEvent* paintEvent)
+	{
+		QTabBar* bar = m_tabWidget->tabBar();
+		const QPalette pal = m_tabWidget->palette();
+		const QColor bg = pal.color(QPalette::Window);
+		const int hovered = bar->underMouse() ? bar->tabAt(bar->mapFromGlobal(QCursor::pos())) : -1;
+		const QTabWidget::TabPosition position = m_tabWidget->tabPosition();
+
+		std::vector<std::pair<QRect, QColor>> lines;
+		{
+			QPainter painter(bar);
+			for (int i = 0; i < bar->count(); ++i)
+			{
+				if (!bar->isTabVisible(i))
+					continue;
+				const RibbonTab* tab = qobject_cast<RibbonTab*>(m_tabWidget->widget(i));
+				const QColor accent = tab ? tab->accentColor() : QColor();
+				const bool selected = i == bar->currentIndex();
+				const bool hover = i == hovered && !selected;
+				const QRect rect = bar->tabRect(i).adjusted(0, 1, 0, 0); // margin-top of the style sheet
+
+				QColor fill = bg;
+				if (accent.isValid())
+				{
+					if (selected)
+						fill = blend(accent, bg, 18);
+					else if (hover)
+						fill = blend(accent, bg, 10);
+				}
+				else if (hover)
+					fill = blend(pal.color(QPalette::Highlight), bg, 25);
+				painter.fillRect(rect, fill);
+
+				if (!accent.isValid() || m_accentLineWidth == 0)
+					continue;
+				// On the edge facing away from the pane
+				const int w = qMin(m_accentLineWidth, qMin(rect.width(), rect.height()));
+				QRect line = rect;
+				switch (position)
+				{
+					case QTabWidget::West:  line.setWidth(w); break;
+					case QTabWidget::East:  line.setLeft(rect.right() - w + 1); break;
+					case QTabWidget::South: line.setTop(rect.bottom() - w + 1); break;
+					default:                line.setHeight(w); break;
+				}
+				lines.emplace_back(line, accent);
+			}
+		}
+
+		// The tabs themselves (borders, icon, text) over the backgrounds
+		static_cast<QObject*>(bar)->event(paintEvent);
+
+		// The accent lines on top of the borders
+		QPainter painter(bar);
+		for (const auto& line : lines)
+			painter.fillRect(line.first, line.second);
+	}
+
+	void Ribbon::updateTabTextColor(RibbonTab* tab)
+	{
+		if (!tab || !m_tabWidget)
+			return;
+		const int index = m_tabWidget->indexOf(tab);
+		if (index != -1 && tab->accentColor().isValid())
+			m_tabWidget->tabBar()->setTabTextColor(index, m_tabWidget->palette().color(QPalette::WindowText));
+	}
+
+	void Ribbon::onTabAccentColorChanged(const QColor& color)
+	{
+		RibbonTab* tab = qobject_cast<RibbonTab*>(sender());
+		if (!tab || !m_tabWidget)
+			return;
+		const int index = m_tabWidget->indexOf(tab);
+		if (index == -1)
+			return;
+		if (color.isValid())
+			updateTabTextColor(tab);
+		else
+			m_tabWidget->tabBar()->setTabTextColor(index, QColor()); // back to the style's colour
+		m_tabWidget->tabBar()->update();
 	}
 
 	void Ribbon::onTabTitleChanged(const QString& title)

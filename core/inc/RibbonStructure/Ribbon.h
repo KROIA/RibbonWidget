@@ -73,6 +73,15 @@ namespace RibbonWidget
 		/// \return The tab bar, or nullptr if the tab widget is already deleted
 		QTabBar* getTabBar() const;
 
+		/// Set the width of the accent line drawn on tabs with an accent colour
+		/// (see RibbonTab::setAccentColor()). Default: 3 px.
+		///
+		/// \param[in] width The width in pixels; 0 draws no line
+		void setAccentLineWidth(int width);
+
+		/// \return The width of the accent line in pixels
+		int accentLineWidth() const;
+
 		/*
 		/// Add a tab to the ribbon.
 		///
@@ -126,14 +135,22 @@ namespace RibbonWidget
 	private slots:
 		void onTabTitleChanged(const QString& title);
 		void onTabIconChanged(const QIcon& icon);
+		void onTabAccentColorChanged(const QColor& color);
 		void updateCurrentTab();
 	protected:
-		/// Re-applies the tab colors when the tab widget's palette changes.
+		/// Re-applies the tab colors when the tab widget's palette changes
+		/// and paints the tab backgrounds and accents.
 		bool eventFilter(QObject* watched, QEvent* event) override;
 
 	private:
 		/// Build the tab stylesheet from the tab widget's current palette.
 		void applyColors();
+
+		/// Paint the tab bar: backgrounds, then the tabs (QTabBar), then the accent lines.
+		void paintTabBar(QEvent* paintEvent);
+
+		/// Show the text of an accented tab in the palette's WindowText.
+		void updateTabTextColor(RibbonTab* tab);
 
 
 
@@ -146,5 +163,6 @@ namespace RibbonWidget
 		QPointer<RibbonTab> m_currentTab; ///< Last value sent with currentTabChanged()
 		QToolBar* m_parent = nullptr;
 		bool m_colorsPending = false; ///< A queued applyColors() is on its way
+		int m_accentLineWidth = 3;
 	};
 }

@@ -26,6 +26,7 @@ public:
 		ADD_TEST(TST_ribbon::actionButton);
 		ADD_TEST(TST_ribbon::paletteSwitch);
 		ADD_TEST(TST_ribbon::labelWrap);
+		ADD_TEST(TST_ribbon::accentColor);
 	}
 
 private:
@@ -375,5 +376,100 @@ private:
 		longBtn->setLabelWrap(false);
 		TEST_ASSERT(longBtn->displayText() == "Simulation starten");
 		TEST_ASSERT(longBtn->minimumSize() == QSize(48, 48));
+	}
+
+	/// Colour of the tab bar pixel at a logical position
+	static QColor tabBarPixel(QTabBar* bar, int x, int y)
+	{
+		const QImage img = bar->grab().toImage();
+		const qreal dpr = img.devicePixelRatio();
+		return img.pixelColor(int(x * dpr), int(y * dpr));
+	}
+	static QColor blended(const QColor& c, const QColor& base, int percent)
+	{
+		return QColor((c.red() * percent + base.red() * (100 - percent)) / 100,
+			(c.green() * percent + base.green() * (100 - percent)) / 100,
+			(c.blue() * percent + base.blue() * (100 - percent)) / 100);
+	}
+
+	TEST_FUNCTION(accentColor)
+	{
+		TEST_START;
+		QToolBar toolBar;
+		Ribbon* ribbon = new Ribbon(&toolBar);
+		RibbonTab* a = new RibbonTab("Circuit", QIcon(), {}, ribbon);
+		RibbonTab* b = new RibbonTab("Frame", QIcon(), {}, ribbon);
+		RibbonTab* c = new RibbonTab("Plain", QIcon(), {}, ribbon);
+		QTabBar* bar = ribbon->getTabBar();
+		toolBar.show();
+		QCoreApplication::processEvents();
+
+		const QColor red(220, 40, 40);
+		const QColor blue(30, 90, 220);
+		std::vector<QColor> emitted;
+		QObject::connect(a, &RibbonTab::accentColorChanged, [&](const QColor& col) { emitted.push_back(col); });
+		TEST_ASSERT_FALSE(a->accentColor().isValid());
+		a->setAccentColor(red);
+		a->setAccentColor(red); // unchanged: no signal
+		b->setAccentColor(blue);
+		TEST_ASSERT(a->accentColor() == red);
+		TEST_COMPARE(emitted.size(), size_t(1));
+		TEST_COMPARE(ribbon->accentLineWidth(), 3);
+
+		const QColor bg = ribbon->getTabWidget()->palette().color(QPalette::Window);
+		const QColor text = ribbon->getTabWidget()->palette().color(QPalette::WindowText);
+		const auto lineAt = [&](RibbonTab* tab, int row) {
+			const QRect r = bar->tabRect(ribbon->getTabWidget()->indexOf(tab));
+			return tabBarPixel(bar, r.center().x(), r.top() + 1 + row);
+		};
+		const auto interior = [&](RibbonTab* tab) {
+			const QRect r = bar->tabRect(ribbon->getTabWidget()->indexOf(tab));
+			return tabBarPixel(bar, r.left() + 4, r.center().y());
+		};
+		const auto check = [&]() {
+			TEST_ASSERT(lineAt(a, 1) == red);
+			TEST_ASSERT(lineAt(b, 1) == blue);
+			TEST_ASSERT(lineAt(c, 1) != red && lineAt(c, 1) != blue);
+			TEST_ASSERT(bar->tabTextColor(ribbon->getTabWidget()->indexOf(a)) == text);
+			TEST_ASSERT_FALSE(bar->tabTextColor(ribbon->getTabWidget()->indexOf(c)).isValid());
+		};
+
+		ribbon->setCurrentTab(a);
+		check();
+		TEST_ASSERT(interior(a) == blended(red, bg, 18)); // selected: tinted
+		TEST_ASSERT(interior(b) == bg);                   // not selected: plain background
+		TEST_ASSERT(interior(c) == bg);
+
+		// Line width
+		TEST_ASSERT(lineAt(a, 5) != red);
+		ribbon->setAccentLineWidth(6);
+		TEST_ASSERT(lineAt(a, 5) == red);
+		ribbon->setAccentLineWidth(3);
+
+		// Hide / show and remove / add: the colours stay with their tabs
+		ribbon->setTabVisible(a, false);
+		ribbon->setTabVisible(a, true);
+		ribbon->removeTab(b);
+		ribbon->addTab(b);
+		ribbon->setCurrentTab(a);
+		QCoreApplication::processEvents();
+		check();
+
+		// Accent removed: plain again
+		b->setAccentColor(QColor());
+		TEST_ASSERT(lineAt(b, 1) != blue);
+		TEST_ASSERT_FALSE(bar->tabTextColor(ribbon->getTabWidget()->indexOf(b)).isValid());
+
+		// Palette switch: the tint follows the new Window colour
+		const QPalette original = QApplication::palette();
+		QPalette dark = original;
+		dark.setColor(QPalette::Window, QColor(40, 40, 40));
+		dark.setColor(QPalette::WindowText, QColor(250, 250, 250));
+		QApplication::setPalette(dark);
+		QCoreApplication::processEvents();
+		TEST_ASSERT(interior(a) == blended(red, QColor(40, 40, 40), 18));
+		TEST_ASSERT(bar->tabTextColor(ribbon->getTabWidget()->indexOf(a)) == QColor(250, 250, 250));
+		QApplication::setPalette(original);
+		QCoreApplication::processEvents();
 	}
 };
