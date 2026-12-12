@@ -82,10 +82,11 @@ namespace RibbonWidget
 
 	void RibbonButtonGroup::removeButton(RibbonButton* button)
 	{
-		/// \todo What happens if button is not part of the layout?
-
-		//button->setParentGroup(nullptr);
+		if (!button || ui->horizontalLayout->indexOf(button) == -1)
+			return;
+		// removeWidget() alone leaves the button visible as a child of the group
 		ui->horizontalLayout->removeWidget(button);
+		button->setParent(nullptr);
 	}
 
 	void RibbonButtonGroup::onOrientationChanged(Qt::Orientation o)

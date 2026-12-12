@@ -49,7 +49,9 @@ namespace RibbonWidget
 		/// \param[in] button The button
 		void addButton(RibbonButton* button);
 
-		/// Remove a button from the group.
+		/// Remove a button from the group without deleting it.
+		/// The button loses its parent, so the caller owns it afterwards; it can be added again with addButton().
+		/// Does nothing if the button is not in this group.
 		///
 		/// \param[in] button The button
 		void removeButton(RibbonButton* button);

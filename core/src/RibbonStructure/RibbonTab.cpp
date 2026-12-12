@@ -151,20 +151,12 @@ namespace RibbonWidget
 
 	void RibbonTab::removeGroup(RibbonButtonGroup* group)
 	{
-		// Find ribbon group
-		for (int i = 0; i < m_layout->count(); i++)
-		{
-			RibbonButtonGroup* containedGroup = qobject_cast<RibbonButtonGroup*>(m_layout->itemAt(i)->widget());
-			if (containedGroup == group)
-			{
-				m_layout->removeWidget(group); /// \todo :( No effect
-				//delete group;
-				break;
-			}
-		}
-
-		/// \todo  What if the group still contains buttons? Delete manually?
-		// Or automaticly deleted by Qt parent() system.
+		if (!group || m_layout->indexOf(group) == -1)
+			return;
+		// removeWidget() alone leaves the group visible as a child of the tab
+		m_layout->removeWidget(group);
+		group->setParent(nullptr);
+		relayout(); // close the gap, addGroup() appends at count()
 	}
 
 	int RibbonTab::groupCount() const
@@ -224,9 +216,9 @@ namespace RibbonWidget
 
 			if (ribbonButtonGroup->buttonCount() == 0)
 			{
-				// Empty button group
-				// Remove button group
+				// Empty: nothing to keep, so it is deleted
 				removeGroup(ribbonButtonGroup);
+				delete ribbonButtonGroup;
 			}
 		}
 	}
@@ -235,6 +227,11 @@ namespace RibbonWidget
 		if (o == m_orientation)
 			return;
 		m_orientation = o;
+		relayout();
+	}
+
+	void RibbonTab::relayout()
+	{
 		std::vector<RibbonButtonGroup*> widgets;
 		widgets.reserve(m_layout->count());
 		m_layout->removeItem(m_spacer);

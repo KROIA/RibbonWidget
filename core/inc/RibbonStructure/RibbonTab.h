@@ -73,7 +73,9 @@ namespace RibbonWidget
 		/// \param[in] group
 		void addGroup(RibbonButtonGroup* group);
 
-		/// Remove a group from the tab content.
+		/// Remove a group from the tab content without deleting it.
+		/// The group loses its parent, so the caller owns it afterwards; it can be added again with addGroup().
+		/// Does nothing if the group is not in this tab.
 		///
 		/// \param[in] group
 		void removeGroup(RibbonButtonGroup* group);
@@ -90,8 +92,8 @@ namespace RibbonWidget
 		/// \param[in] button The button
 		void addButton(const QString& groupName, RibbonButton* button);
 
-		/// Remove a button from the specified group.
-		/// The group is also removed if it's empty.
+		/// Remove a button from the specified group, without deleting the button (the caller owns it afterwards).
+		/// The group is deleted if it becomes empty.
 		///
 		/// \param[in] groupName Name of the group
 		/// \param[in] button The button
@@ -105,6 +107,9 @@ namespace RibbonWidget
 	public slots:
 		void onOrientationChanged(Qt::Orientation o);
 	private:
+		/// Put the groups into consecutive cells for m_orientation, followed by the spacer.
+		void relayout();
+
 		Ui::RibbonTab* ui;
 		QString m_title; ///< Name of the tab
 		QIcon m_icon; ///< Icon of the tab

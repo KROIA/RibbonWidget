@@ -29,6 +29,7 @@ public:
 		ADD_TEST(TST_ribbon::accentColor);
 		ADD_TEST(TST_ribbon::tabWithGroups);
 		ADD_TEST(TST_ribbon::initialOrientation);
+		ADD_TEST(TST_ribbon::removeGroupAndButton);
 	}
 
 private:
@@ -531,5 +532,53 @@ private:
 			ribbon->addTab(tab);
 			TEST_ASSERT(gridCell(g2) == std::make_pair(0, 1)); // side by side
 		}
+	}
+
+	TEST_FUNCTION(removeGroupAndButton)
+	{
+		TEST_START;
+		QToolBar toolBar;
+		Ribbon* ribbon = new Ribbon(&toolBar);
+		RibbonTab* tab = new RibbonTab("A", QIcon(), {}, ribbon);
+		RibbonButtonGroup* g1 = new RibbonButtonGroup("G1", tab);
+		RibbonButtonGroup* g2 = new RibbonButtonGroup("G2", tab);
+		RibbonButtonGroup* g3 = new RibbonButtonGroup("G3", tab);
+
+		// Group: detached, caller owns it; the others close the gap
+		tab->removeGroup(g2);
+		TEST_COMPARE(tab->groupCount(), 2);
+		TEST_ASSERT(g2->parent() == nullptr);
+		TEST_ASSERT(gridCell(g1) == std::make_pair(0, 0));
+		TEST_ASSERT(gridCell(g3) == std::make_pair(0, 1));
+		tab->removeGroup(g2);      // not in the tab: no-op
+		tab->removeGroup(nullptr);
+		TEST_COMPARE(tab->groupCount(), 2);
+
+		// Added again: its own cell, no overlap
+		tab->addGroup(g2);
+		TEST_COMPARE(tab->groupCount(), 3);
+		TEST_ASSERT(gridCell(g2) == std::make_pair(0, 2));
+
+		// Button: detached, caller owns it
+		RibbonButton* b1 = new RibbonButton("B1", "", QIcon(), true, g1);
+		RibbonButton* b2 = new RibbonButton("B2", "", QIcon(), true, g1);
+		g1->removeButton(b1);
+		TEST_COMPARE(g1->buttonCount(), 1);
+		TEST_ASSERT(b1->parent() == nullptr);
+		g3->removeButton(b2);      // not in that group: no-op
+		g1->removeButton(nullptr);
+		TEST_COMPARE(g1->buttonCount(), 1);
+		TEST_ASSERT(b2->parent() == g1);
+		g1->addButton(b1);
+		TEST_COMPARE(g1->buttonCount(), 2);
+
+		// By name: an emptied group is deleted
+		QPointer<RibbonButtonGroup> watch = g3;
+		RibbonButton* b3 = new RibbonButton("B3", "", QIcon(), true, g3);
+		tab->removeButton("G3", b3);
+		TEST_ASSERT(b3->parent() == nullptr);
+		TEST_ASSERT(watch.isNull());
+		TEST_COMPARE(tab->groupCount(), 2);
+		delete b3;
 	}
 };
