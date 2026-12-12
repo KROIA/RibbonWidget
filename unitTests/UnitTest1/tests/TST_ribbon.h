@@ -32,6 +32,7 @@ public:
 		ADD_TEST(TST_ribbon::removeGroupAndButton);
 		ADD_TEST(TST_ribbon::buttonsByGroupName);
 		ADD_TEST(TST_ribbon::buttonMetaObject);
+		ADD_TEST(TST_ribbon::directDefaultAction);
 	}
 
 private:
@@ -626,5 +627,16 @@ private:
 		InformativeToolButton info;
 		obj = &info;
 		TEST_ASSERT(qobject_cast<RibbonButton*>(obj) == &info);
+	}
+
+	TEST_FUNCTION(directDefaultAction)
+	{
+		TEST_START;
+		QAction action("Undo");
+		action.setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Z));
+		RibbonButton button;
+		button.setDefaultAction(&action);
+		QApplication::processEvents();
+		TEST_ASSERT(button.toolTip() == "Undo (" + action.shortcut().toString(QKeySequence::NativeText) + ")");
 	}
 };

@@ -154,7 +154,12 @@ namespace RibbonWidget
 		// QToolButton re-applies the action's plain tooltip on ActionChanged
 		QToolButton::actionEvent(event);
 		if (event->action() && event->action() == defaultAction())
+		{
 			updateActionToolTip();
+			// A direct setDefaultAction() sends ActionAdded first and sets the plain tooltip afterwards
+			if (event->type() == QEvent::ActionAdded)
+				QMetaObject::invokeMethod(this, [this]() { updateActionToolTip(); }, Qt::QueuedConnection);
+		}
 	}
 
 	void RibbonButton::keyPressEvent(QKeyEvent* event)
