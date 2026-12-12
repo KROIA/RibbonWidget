@@ -56,6 +56,8 @@ namespace RibbonWidget
 		connect(tab, &RibbonTab::iconChanged, this, &Ribbon::onTabIconChanged);
 		connect(tab, &RibbonTab::accentColorChanged, this, &Ribbon::onTabAccentColorChanged);
 		connect(this, &Ribbon::orientationChanged, tab, &RibbonTab::onOrientationChanged);
+		// The tab missed the flips before it was added
+		tab->onOrientationChanged(m_parent ? m_parent->orientation() : Qt::Horizontal);
 		updateTabTextColor(tab);
 	}
 	void Ribbon::removeTab(RibbonTab* tab)
@@ -204,18 +206,12 @@ namespace RibbonWidget
 				this, [this](Qt::Orientation o) {
 					if (!m_tabWidget)
 						return;
-					if (o == Qt::Horizontal)
-					{
-						m_tabWidget->setTabPosition(QTabWidget::North);
-						//qDebug() << "Now horizontal";
-					}
-					else
-					{
-						m_tabWidget->setTabPosition(QTabWidget::West);
-						//qDebug() << "Now vertical";
-					}
+					m_tabWidget->setTabPosition(o == Qt::Horizontal ? QTabWidget::North : QTabWidget::West);
 					emit orientationChanged(o);
 				});
+			// A toolbar that is already vertical sends no orientationChanged
+			if (m_parent->orientation() == Qt::Vertical)
+				m_tabWidget->setTabPosition(QTabWidget::West);
 		}
 
 

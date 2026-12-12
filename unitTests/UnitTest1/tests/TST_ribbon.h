@@ -28,6 +28,7 @@ public:
 		ADD_TEST(TST_ribbon::labelWrap);
 		ADD_TEST(TST_ribbon::accentColor);
 		ADD_TEST(TST_ribbon::tabWithGroups);
+		ADD_TEST(TST_ribbon::initialOrientation);
 	}
 
 private:
@@ -489,5 +490,46 @@ private:
 		RibbonTab* b = new RibbonTab("B", ":/icons/add.png", { g3 }, ribbon);
 		TEST_COMPARE(b->groupCount(), 1);
 		TEST_ASSERT(b->isAncestorOf(g3));
+	}
+
+	/// Row and column of a group in its tab's grid
+	static std::pair<int, int> gridCell(RibbonButtonGroup* group)
+	{
+		QGridLayout* grid = qobject_cast<QGridLayout*>(group->parentWidget()->layout());
+		int row = -1, col = -1, rowSpan = 0, colSpan = 0;
+		if (grid)
+			grid->getItemPosition(grid->indexOf(group), &row, &col, &rowSpan, &colSpan);
+		return { row, col };
+	}
+
+	TEST_FUNCTION(initialOrientation)
+	{
+		TEST_START;
+		{
+			// Toolbar vertical before the ribbon exists
+			QToolBar toolBar;
+			toolBar.setOrientation(Qt::Vertical);
+			Ribbon* ribbon = new Ribbon(&toolBar);
+			TEST_ASSERT(ribbon->getTabWidget()->tabPosition() == QTabWidget::West);
+			RibbonTab* tab = new RibbonTab("A", QIcon(), {}, ribbon);
+			new RibbonButtonGroup("G1", tab);
+			RibbonButtonGroup* g2 = new RibbonButtonGroup("G2", tab);
+			TEST_ASSERT(gridCell(g2) == std::make_pair(1, 0)); // stacked
+		}
+		{
+			// Tab added after a flip, and re-added after flipping back
+			QToolBar toolBar;
+			Ribbon* ribbon = new Ribbon(&toolBar);
+			toolBar.setOrientation(Qt::Vertical);
+			RibbonTab* tab = new RibbonTab("B", QIcon(), {}, ribbon);
+			new RibbonButtonGroup("G1", tab);
+			RibbonButtonGroup* g2 = new RibbonButtonGroup("G2", tab);
+			TEST_ASSERT(gridCell(g2) == std::make_pair(1, 0));
+
+			ribbon->removeTab(tab);
+			toolBar.setOrientation(Qt::Horizontal);
+			ribbon->addTab(tab);
+			TEST_ASSERT(gridCell(g2) == std::make_pair(0, 1)); // side by side
+		}
 	}
 };
