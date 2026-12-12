@@ -66,6 +66,17 @@ connect(saveAction, &QAction::triggered, this, &MainWindow::onSave);
 new RibbonButton(saveAction, groupEdit);   // appears in the group, tooltip "Save (Ctrl+S)"
 ```
 
+### Long labels on two lines
+By default a label that does not fit is elided. With `setLabelWrap(true)` a button shows a long label on
+two balanced lines (broken at a space or after a hyphen), like Office. Only the drawn label is wrapped:
+`text()`, the action's text and the tooltip keep one line, and a new text is wrapped again. A wrapping
+button reserves the height of two lines and is never narrower than its widest line.
+
+```cpp
+auto* simulate = new RibbonButton("Simulation starten", "Start", ":/icons/play.png", true, groupEdit);
+simulate->setLabelWrap(true);   // "Simulation" / "starten"
+```
+
 ### InformativeToolButton: progress and loading circle
 `InformativeToolButton` is a `RibbonButton` that can draw a progress bar, a loading circle and a flashing
 overlay on top of its icon. It also has an action constructor: `InformativeToolButton(QAction*, RibbonButtonGroup*)`.
@@ -99,6 +110,21 @@ void MainWindow::setSimulationMode(bool sim)
 
 connect(ribbon, &Ribbon::currentTabChanged, this, [](RibbonTab* tab) { /* ... */ });
 ```
+
+### Accent colours (contextual tabs)
+A tab with an accent colour gets a coloured line on its outer edge, a tinted background while selected
+(about 18 % of the colour over the window colour), a tinted hover (about 10 %) and its text in the
+palette's `WindowText`. Tabs without an accent look as before. The colour stays with the tab when it is
+hidden, shown, removed or added again, and the tints follow palette changes.
+
+```cpp
+tabCircuit->setAccentColor(QColor(0, 120, 215));
+ribbon->setAccentLineWidth(3);        // default 3 px, 0 = no line
+tabCircuit->setAccentColor(QColor()); // remove the accent
+```
+
+The ribbon follows the application palette (`QApplication::setPalette`) at runtime, e.g. a switch to dark
+mode; a palette set on `getTabWidget()` itself is kept.
 
 Other `Ribbon` functions: `isTabVisible(tab)`, `currentTab()`, `removeTab(tab)` (detaches the tab without
 deleting it, so it can be added again with `addTab`), `getTabBar()` (e.g. `ribbon->getTabBar()->setFocus()`
