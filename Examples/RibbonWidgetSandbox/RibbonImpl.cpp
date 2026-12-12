@@ -1,5 +1,7 @@
 #include "RibbonImpl.h"
 #include <QAction>
+#include <QApplication>
+#include <QStyle>
 #include <QDebug>
 
 
@@ -61,6 +63,33 @@ RibbonImpl::RibbonImpl(QToolBar* parent)
 	m_viewButtons.view2->setProgressColor(QColor(0, 255, 255));
 	m_viewButtons.view2->setProgress(50);
 	m_viewButtons.view3 = new RibbonWidget::InformativeToolButton("View 1", "View 1", ":/icons/file_2.png", true, groupEdit);
+
+	// Accent colour, like Office's contextual tabs
+	tabEdit->setAccentColor(QColor(0, 120, 215));
+
+	// Long labels on two lines instead of elided
+	RibbonWidget::RibbonButton* simulate = new RibbonWidget::RibbonButton("Simulation starten", "Start the simulation", ":/icons/play.png", true, groupWork);
+	simulate->setLabelWrap(true);
+	m_workButtons.open->setLabelWrap(true);
+
+	// Runtime palette switch: the ribbon follows it
+	QAction* darkAction = new QAction(RibbonWidget::DefaultIconLoader::getIcon(":/icons/monitor_1.png"), "Dark mode", this);
+	darkAction->setCheckable(true);
+	connect(darkAction, &QAction::toggled, this, [](bool dark) {
+		QPalette pal = QApplication::style()->standardPalette();
+		if (dark)
+		{
+			pal.setColor(QPalette::Window, QColor(45, 45, 48));
+			pal.setColor(QPalette::WindowText, QColor(240, 240, 240));
+			pal.setColor(QPalette::Base, QColor(30, 30, 30));
+			pal.setColor(QPalette::Text, QColor(240, 240, 240));
+			pal.setColor(QPalette::Button, QColor(60, 60, 64));
+			pal.setColor(QPalette::ButtonText, QColor(240, 240, 240));
+			pal.setColor(QPalette::Mid, QColor(90, 90, 95));
+		}
+		QApplication::setPalette(pal);
+		});
+	new RibbonWidget::RibbonButton(darkAction, groupSettings);
 
 	// The tabs were added to the ribbon by their constructors (parent = this)
 }
