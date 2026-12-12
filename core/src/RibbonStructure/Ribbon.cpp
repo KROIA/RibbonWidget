@@ -197,16 +197,37 @@ namespace RibbonWidget
 		// called does matter. Should be same as in Qt designer.
 		m_tabWidget->setAutoFillBackground(true);
 		m_tabWidget->installEventFilter(this);
+		// Qt does not always pass an application palette change on to a child widget with a
+		// style sheet, so listen to the application too (GH #4)
+		if (qApp)
+			qApp->installEventFilter(this);
 		applyColors();
 	}
 
 	bool Ribbon::eventFilter(QObject* watched, QEvent* event)
 	{
-		if (watched == m_tabWidget
-			&& (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange))
+		const bool fromTabWidget = watched == m_tabWidget
+			&& (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange);
+		const bool fromApp = watched == qApp && event->type() == QEvent::ApplicationPaletteChange;
+		if (fromTabWidget || fromApp)
 		{
-			// setStyleSheet() emits StyleChange, not PaletteChange, so this does not recurse
-			applyColors();
+			// GH #4: a widget with a style sheet keeps the palette it had when the style sheet was
+			// set, so the application palette does not reach it. Deferred, to run after Qt has
+			// handled the event: re-resolve the palette (unless the application set one of its
+			// own on the tab widget), then rebuild the colors from it.
+			// The reset sends another PaletteChange; applyColors() then finds the same style sheet.
+			if (!m_colorsPending)
+			{
+				m_colorsPending = true;
+				QMetaObject::invokeMethod(this, [this]() {
+					m_colorsPending = false;
+					if (!m_tabWidget)
+						return;
+					if (!m_tabWidget->testAttribute(Qt::WA_SetPalette))
+						m_tabWidget->setPalette(QPalette());
+					applyColors();
+					}, Qt::QueuedConnection);
+			}
 		}
 		return QObject::eventFilter(watched, event);
 	}
@@ -263,7 +284,14 @@ namespace RibbonWidget
 			"}"
 		).arg(bg.name(), mid.name(), hover.name());
 
+		if (styleSheetText == m_tabWidget->styleSheet())
+			return;
+		// Re-polishing puts back the palette saved at the previous polish:
+		// keep a palette the application set on the tab widget itself
+		const bool ownPalette = m_tabWidget->testAttribute(Qt::WA_SetPalette);
 		m_tabWidget->setStyleSheet(styleSheetText);
+		if (ownPalette)
+			m_tabWidget->setPalette(pal);
 	}
 
 	void Ribbon::onTabTitleChanged(const QString& title)

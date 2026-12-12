@@ -2,6 +2,7 @@
 
 #include "UnitTest.h"
 #include "RibbonWidget.h"
+#include <QApplication>
 #include <QToolBar>
 #include <QAction>
 #include <QPointer>
@@ -23,6 +24,7 @@ public:
 		ADD_TEST(TST_ribbon::currentTab);
 		ADD_TEST(TST_ribbon::removeTab);
 		ADD_TEST(TST_ribbon::actionButton);
+		ADD_TEST(TST_ribbon::paletteSwitch);
 	}
 
 private:
@@ -274,5 +276,42 @@ private:
 		// Styling still intact after action changes
 		TEST_ASSERT(button->iconSize() == QSize(32, 32));
 		TEST_ASSERT(button->toolButtonStyle() == Qt::ToolButtonTextUnderIcon);
+	}
+
+	TEST_FUNCTION(paletteSwitch)
+	{
+		TEST_START;
+		const QPalette original = QApplication::palette();
+		QPalette light = original;
+		light.setColor(QPalette::Window, QColor(240, 240, 240));
+		light.setColor(QPalette::Mid, QColor(160, 160, 160));
+		QPalette dark = original;
+		dark.setColor(QPalette::Window, QColor(40, 40, 40));
+		dark.setColor(QPalette::Mid, QColor(90, 90, 90));
+
+		QToolBar toolBar;
+		Ribbon* ribbon = new Ribbon(&toolBar);
+		new RibbonTab("Tab", QIcon(), {}, ribbon);
+		QTabWidget* tw = ribbon->getTabWidget();
+		toolBar.show();
+
+		for (const QPalette* pal : { &light, &dark, &light, &dark })
+		{
+			QApplication::setPalette(*pal);
+			QCoreApplication::processEvents();
+			TEST_ASSERT(tw->palette().color(QPalette::Window) == pal->color(QPalette::Window));
+			TEST_ASSERT(tw->styleSheet().contains(pal->color(QPalette::Mid).name()));
+		}
+
+		// A palette the application set on the tab widget itself is kept
+		QPalette own = dark;
+		own.setColor(QPalette::Window, QColor(10, 80, 10));
+		tw->setPalette(own);
+		QApplication::setPalette(light);
+		QCoreApplication::processEvents();
+		TEST_ASSERT(tw->palette().color(QPalette::Window) == own.color(QPalette::Window));
+
+		QApplication::setPalette(original);
+		QCoreApplication::processEvents();
 	}
 };

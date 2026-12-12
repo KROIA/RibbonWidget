@@ -145,5 +145,6 @@ namespace RibbonWidget
 		QPointer<QTabWidget> m_tabWidget;
 		QPointer<RibbonTab> m_currentTab; ///< Last value sent with currentTabChanged()
 		QToolBar* m_parent = nullptr;
+		bool m_colorsPending = false; ///< A queued applyColors() is on its way
 	};
 }
