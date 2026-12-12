@@ -165,7 +165,7 @@ namespace RibbonWidget
     }
     void InformativeToolButton::paintEvent(QPaintEvent* e)
     {
-        QToolButton::paintEvent(e);
+        RibbonButton::paintEvent(e);
         QPainter painter;
         painter.begin(this);
         painter.setRenderHint(QPainter::Antialiasing);

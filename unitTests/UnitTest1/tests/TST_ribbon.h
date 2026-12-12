@@ -25,6 +25,7 @@ public:
 		ADD_TEST(TST_ribbon::removeTab);
 		ADD_TEST(TST_ribbon::actionButton);
 		ADD_TEST(TST_ribbon::paletteSwitch);
+		ADD_TEST(TST_ribbon::labelWrap);
 	}
 
 private:
@@ -313,5 +314,66 @@ private:
 
 		QApplication::setPalette(original);
 		QCoreApplication::processEvents();
+	}
+
+	TEST_FUNCTION(labelWrap)
+	{
+		TEST_START;
+		QToolBar toolBar;
+		Ribbon* ribbon = new Ribbon(&toolBar);
+		RibbonTab* tab = new RibbonTab("Tab", QIcon(), {}, ribbon);
+		RibbonButtonGroup* group = new RibbonButtonGroup("Group", tab);
+		RibbonButton* longBtn = new RibbonButton("Simulation starten", "Start", QIcon(), true, group);
+		RibbonButton* shortBtn = new RibbonButton("OK", "OK", QIcon(), true, group);
+
+		// Off by default: unchanged
+		TEST_ASSERT_FALSE(longBtn->labelWrap());
+		TEST_ASSERT(longBtn->displayText() == "Simulation starten");
+		TEST_ASSERT(longBtn->minimumSize() == QSize(48, 48));
+		const QSize oneLine = longBtn->sizeHint();
+
+		longBtn->setLabelWrap(true);
+		shortBtn->setLabelWrap(true);
+		TEST_ASSERT(longBtn->displayText() == "Simulation\nstarten");
+		TEST_ASSERT(longBtn->text() == "Simulation starten");
+		TEST_ASSERT(shortBtn->displayText() == "OK");
+		TEST_COMPARE(longBtn->sizeHint().height(), shortBtn->sizeHint().height());
+		TEST_ASSERT(longBtn->sizeHint().height() > oneLine.height());
+		TEST_ASSERT(longBtn->sizeHint().width() < oneLine.width());
+		TEST_ASSERT(longBtn->minimumSizeHint().width() > longBtn->fontMetrics().horizontalAdvance("Simulation"));
+		TEST_ASSERT(shortBtn->minimumSizeHint().width() >= 48);
+
+		// Break after a hyphen
+		RibbonButton* hyphen = new RibbonButton("Schnell-Export", "", QIcon(), true, group);
+		hyphen->setLabelWrap(true);
+		TEST_ASSERT(hyphen->displayText() == "Schnell-\nExport");
+
+		// Added to a group after setLabelWrap(): keeps the label-sized minimum
+		RibbonButton* later = new RibbonButton("Simulation starten", "", QIcon(), true);
+		later->setLabelWrap(true);
+		group->addButton(later);
+		TEST_ASSERT(later->minimumSize() == QSize(0, 0));
+
+		// Action-bound: the action keeps one line, a new text is wrapped again
+		QAction action("Simulation starten");
+		action.setToolTip("Start the simulation");
+		RibbonButton* actBtn = new RibbonButton(&action, group);
+		actBtn->setLabelWrap(true);
+		TEST_ASSERT(actBtn->displayText() == "Simulation\nstarten");
+		TEST_ASSERT(action.text() == "Simulation starten");
+		TEST_ASSERT_FALSE(actBtn->toolTip().contains('\n'));
+		action.setText("Momentaufnahme erstellen");
+		TEST_ASSERT(actBtn->displayText() == "Momentaufnahme\nerstellen");
+		TEST_ASSERT(action.text() == "Momentaufnahme erstellen");
+
+		// Painting works for both kinds of buttons
+		InformativeToolButton* info = new InformativeToolButton("Simulation starten", "", QIcon(), true, group);
+		info->setLabelWrap(true);
+		TEST_ASSERT_FALSE(info->grab().isNull());
+		TEST_ASSERT_FALSE(longBtn->grab().isNull());
+
+		longBtn->setLabelWrap(false);
+		TEST_ASSERT(longBtn->displayText() == "Simulation starten");
+		TEST_ASSERT(longBtn->minimumSize() == QSize(48, 48));
 	}
 };

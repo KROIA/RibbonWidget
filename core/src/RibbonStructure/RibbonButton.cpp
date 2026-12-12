@@ -4,6 +4,8 @@
 #include <QAction>
 #include <QActionEvent>
 #include <QKeyEvent>
+#include <QStylePainter>
+#include <QStyleOptionToolButton>
 
 namespace RibbonWidget
 {
@@ -57,6 +59,94 @@ namespace RibbonWidget
 	RibbonButton::~RibbonButton()
 	{
 
+	}
+
+	void RibbonButton::setLabelWrap(bool wrap)
+	{
+		if (m_labelWrap == wrap)
+			return;
+		m_labelWrap = wrap;
+		// A wrapping button takes its minimum from minimumSizeHint(), so the label is never elided
+		setMinimumSize(wrap ? QSize(0, 0) : QSize(48, 48));
+		updateGeometry();
+		update();
+	}
+	bool RibbonButton::labelWrap() const
+	{
+		return m_labelWrap;
+	}
+
+	QString RibbonButton::displayText() const
+	{
+		const QString label = text();
+		if (!m_labelWrap || label.contains(QLatin1Char('\n')))
+			return label;
+		const QFontMetrics fm = fontMetrics();
+		const auto width = [&fm](const QString& s) { return fm.size(Qt::TextShowMnemonic, s).width(); };
+		int bestWidth = width(label);
+		if (bestWidth <= qMax(iconSize().width(), 48))
+			return label;
+
+		// The break that gives the narrowest widest line
+		QString best = label;
+		for (int i = 0; i < label.size() - 1; ++i)
+		{
+			const QChar c = label.at(i);
+			if (c != QLatin1Char(' ') && c != QLatin1Char('-'))
+				continue;
+			const QString first = c == QLatin1Char(' ') ? label.left(i) : label.left(i + 1);
+			const QString second = label.mid(i + 1);
+			if (first.trimmed().isEmpty() || second.trimmed().isEmpty())
+				continue;
+			const int w = qMax(width(first), width(second));
+			if (w < bestWidth)
+			{
+				bestWidth = w;
+				best = first + QLatin1Char('\n') + second;
+			}
+		}
+		return best;
+	}
+
+	QSize RibbonButton::sizeHint() const
+	{
+		if (!m_labelWrap || toolButtonStyle() != Qt::ToolButtonTextUnderIcon)
+			return QToolButton::sizeHint();
+
+		// As QToolButton::sizeHint(), with the wrapped label and room for two lines
+		ensurePolished();
+		QStyleOptionToolButton opt;
+		initStyleOption(&opt);
+		const QFontMetrics fm = fontMetrics();
+		QSize textSize = fm.size(Qt::TextShowMnemonic, displayText())
+			.expandedTo(fm.size(Qt::TextShowMnemonic, QStringLiteral("X\nX")));
+		textSize.rwidth() += 2 * fm.horizontalAdvance(QLatin1Char(' '));
+		int w = qMax(opt.iconSize.width(), textSize.width());
+		const int h = opt.iconSize.height() + 4 + textSize.height();
+		opt.rect.setSize(QSize(w, h));
+		if (popupMode() == QToolButton::MenuButtonPopup)
+			w += style()->pixelMetric(QStyle::PM_MenuButtonIndicator, &opt, this);
+		return style()->sizeFromContents(QStyle::CT_ToolButton, &opt, QSize(w, h), this);
+	}
+	QSize RibbonButton::minimumSizeHint() const
+	{
+		if (!m_labelWrap)
+			return QToolButton::minimumSizeHint();
+		return sizeHint().expandedTo(QSize(48, 48));
+	}
+
+	void RibbonButton::paintEvent(QPaintEvent* event)
+	{
+		if (!m_labelWrap)
+		{
+			QToolButton::paintEvent(event);
+			return;
+		}
+		QStylePainter painter(this);
+		QStyleOptionToolButton opt;
+		initStyleOption(&opt);
+		opt.text = displayText();
+		painter.drawComplexControl(QStyle::CC_ToolButton, opt);
 	}
 
 	void RibbonButton::actionEvent(QActionEvent* event)

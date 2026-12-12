@@ -8,6 +8,7 @@
 class QAction;
 class QActionEvent;
 class QKeyEvent;
+class QPaintEvent;
 
 namespace RibbonWidget
 {
@@ -40,11 +41,36 @@ namespace RibbonWidget
 
 		virtual ~RibbonButton();
 
+		/// Show a long label on two lines instead of eliding it, like Office.
+		/// A label wider than the button's base width (the icon, at least 48 px) breaks into two
+		/// balanced lines at a space or after a hyphen. Only the drawn label is wrapped:
+		/// text(), the action's text and the tooltip keep one line, and a new text is wrapped again.
+		/// A wrapping button reserves the height of a two-line label, so one-line and two-line
+		/// buttons have the same height, and is never narrower than its widest line.
+		/// Off by default.
+		///
+		/// \param[in] wrap true to wrap long labels
+		void setLabelWrap(bool wrap);
+
+		/// \return true if long labels are shown on two lines
+		bool labelWrap() const;
+
+		/// The label as it is drawn: text(), with a line break when it is wrapped.
+		///
+		/// \return The drawn label
+		QString displayText() const;
+
+		QSize sizeHint() const override;
+		QSize minimumSizeHint() const override;
+
 		//void setParentGroup(RibbonButtonGroup* parentGroup);
 		//RibbonButtonGroup* parentGroup() const;
 
 
 	protected:
+		/// Draws displayText() when the label wraps.
+		void paintEvent(QPaintEvent* event) override;
+
 		/// Keeps the shortcut in the tooltip when the default action changes.
 		void actionEvent(QActionEvent* event) override;
 
@@ -54,6 +80,8 @@ namespace RibbonWidget
 	private:
 		/// Set the tooltip to the default action's tooltip plus its shortcut.
 		void updateActionToolTip();
+
+		bool m_labelWrap = false;
 
 		//RibbonButtonGroup* m_parentGroup = nullptr;
 	};

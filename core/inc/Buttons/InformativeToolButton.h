@@ -64,7 +64,7 @@ namespace RibbonWidget
 
     private:
         void setup();
-        void paintEvent(QPaintEvent* e);
+        void paintEvent(QPaintEvent* e) override;
 
 
         // Overlay
