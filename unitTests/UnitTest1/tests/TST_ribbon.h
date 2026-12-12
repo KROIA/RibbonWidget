@@ -31,6 +31,7 @@ public:
 		ADD_TEST(TST_ribbon::initialOrientation);
 		ADD_TEST(TST_ribbon::removeGroupAndButton);
 		ADD_TEST(TST_ribbon::buttonsByGroupName);
+		ADD_TEST(TST_ribbon::buttonMetaObject);
 	}
 
 private:
@@ -613,5 +614,17 @@ private:
 		tab->removeButton("New", b1);
 		TEST_COMPARE(g->buttonCount(), 1);
 		delete b1;
+	}
+
+	TEST_FUNCTION(buttonMetaObject)
+	{
+		TEST_START;
+		RibbonButton button;
+		QObject* obj = &button;
+		TEST_ASSERT(qobject_cast<RibbonButton*>(obj) == &button);
+		TEST_ASSERT(QString(button.metaObject()->className()) == "RibbonWidget::RibbonButton");
+		InformativeToolButton info;
+		obj = &info;
+		TEST_ASSERT(qobject_cast<RibbonButton*>(obj) == &info);
 	}
 };

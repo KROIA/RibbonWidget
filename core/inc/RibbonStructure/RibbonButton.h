@@ -15,7 +15,7 @@ namespace RibbonWidget
 	class RibbonButtonGroup;
 	class RIBBON_WIDGET_API RibbonButton : public QToolButton
 	{
-
+		Q_OBJECT
 	public:
 		explicit RibbonButton(RibbonButtonGroup* parent = nullptr);
 		RibbonButton(const QString& text,
