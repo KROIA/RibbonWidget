@@ -138,6 +138,7 @@ This project is licensed under the GNU Lesser General Public License v3.0 - see 
 
 | Version | Date | Summary |
 |---|---|---|
+| [1.3.0](changelogs/1.3.0.md) | 2026-12-13 | removeGroup/removeButton work, by-name buttons no longer crash, vertical toolbar at start, `RibbonButton` gets `Q_OBJECT` (rebuild) |
 | [1.2.0](changelogs/1.2.0.md) | 2026-12-13 | Accent colour per tab, two-line button labels, tab colours follow every palette switch |
 | [1.1.0](changelogs/1.1.0.md) | 2026-12-01 | Tab colors follow the palette (dark mode), `Ribbon::getTabBar()`, Enter/Return activates buttons |
 | [1.0.0](changelogs/1.0.0.md) | 2026-11-11 | Show/hide/select tabs from code, `QAction`-bound ribbon buttons, construction and teardown crash fixes |
