@@ -36,13 +36,13 @@ namespace RibbonWidget
 		ui->setupUi(this);
 		setTitle(tabTitle);
 		setIcon(tabIcon);
-		for (auto group : groups)
-		{
-			addGroup(group);
-		}
 		m_layout = dynamic_cast<QGridLayout*>(ui->ribbonTabScrollAreaContent->layout());
 		m_spacer = new QSpacerItem(20, 40, QSizePolicy::Expanding, QSizePolicy::Minimum);
 		m_layout->addItem(m_spacer, 0, m_layout->count());
+		for (auto group : groups) // after the layout is set up, addGroup() uses it
+		{
+			addGroup(group);
+		}
 		if (parent)
 			parent->addTab(this); // last, so the tab is fully set up when the ribbon signals it
 	}
@@ -60,13 +60,13 @@ namespace RibbonWidget
 		ui->setupUi(this);
 		setTitle(tabTitle);
 		setIcon(DefaultIconLoader::getIcon(iconPath));
-		for (auto group : groups)
-		{
-			addGroup(group);
-		}
 		m_layout = dynamic_cast<QGridLayout*>(ui->ribbonTabScrollAreaContent->layout());
 		m_spacer = new QSpacerItem(20, 40, QSizePolicy::Expanding, QSizePolicy::Minimum);
 		m_layout->addItem(m_spacer, 0, m_layout->count());
+		for (auto group : groups) // after the layout is set up, addGroup() uses it
+		{
+			addGroup(group);
+		}
 		if (parent)
 			parent->addTab(this); // last, so the tab is fully set up when the ribbon signals it
 	}

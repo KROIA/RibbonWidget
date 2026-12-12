@@ -27,6 +27,7 @@ public:
 		ADD_TEST(TST_ribbon::paletteSwitch);
 		ADD_TEST(TST_ribbon::labelWrap);
 		ADD_TEST(TST_ribbon::accentColor);
+		ADD_TEST(TST_ribbon::tabWithGroups);
 	}
 
 private:
@@ -471,5 +472,22 @@ private:
 		TEST_ASSERT(bar->tabTextColor(ribbon->getTabWidget()->indexOf(a)) == QColor(250, 250, 250));
 		QApplication::setPalette(original);
 		QCoreApplication::processEvents();
+	}
+
+	TEST_FUNCTION(tabWithGroups)
+	{
+		TEST_START;
+		QToolBar toolBar;
+		Ribbon* ribbon = new Ribbon(&toolBar);
+		RibbonButtonGroup* g1 = new RibbonButtonGroup("G1");
+		RibbonButtonGroup* g2 = new RibbonButtonGroup("G2");
+		RibbonTab* a = new RibbonTab("A", QIcon(), { g1, g2 }, ribbon);
+		TEST_COMPARE(a->groupCount(), 2);
+		TEST_ASSERT(g1->parentWidget() != nullptr && a->isAncestorOf(g1));
+
+		RibbonButtonGroup* g3 = new RibbonButtonGroup("G3");
+		RibbonTab* b = new RibbonTab("B", ":/icons/add.png", { g3 }, ribbon);
+		TEST_COMPARE(b->groupCount(), 1);
+		TEST_ASSERT(b->isAncestorOf(g3));
 	}
 };
