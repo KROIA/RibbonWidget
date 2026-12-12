@@ -32,6 +32,8 @@ namespace RibbonWidget
         /// \param[in] action The action, not owned by the button
         /// \param[in] parent The group the button is added to
         explicit InformativeToolButton(QAction* action, RibbonButtonGroup* parent = nullptr);
+        /// Same as InformativeToolButton(): keeps InformativeToolButton(nullptr) unambiguous.
+        explicit InformativeToolButton(std::nullptr_t) : InformativeToolButton(static_cast<RibbonButtonGroup*>(nullptr)) {}
         ~InformativeToolButton();
 
         void setOverlayColor(const QColor& color);

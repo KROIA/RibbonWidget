@@ -4,6 +4,7 @@
 #include <QToolButton>
 #include <QString>
 #include <QIcon>
+#include <cstddef>
 
 class QAction;
 class QActionEvent;
@@ -38,6 +39,9 @@ namespace RibbonWidget
 		/// \param[in] action The action, not owned by the button
 		/// \param[in] parent The group the button is added to
 		explicit RibbonButton(QAction* action, RibbonButtonGroup* parent = nullptr);
+
+		/// Same as RibbonButton(): keeps RibbonButton(nullptr) unambiguous next to the QAction constructor.
+		explicit RibbonButton(std::nullptr_t) : RibbonButton(static_cast<RibbonButtonGroup*>(nullptr)) {}
 
 		virtual ~RibbonButton();
 

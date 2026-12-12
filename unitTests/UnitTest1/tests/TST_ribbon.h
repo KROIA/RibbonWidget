@@ -627,6 +627,11 @@ private:
 		InformativeToolButton info;
 		obj = &info;
 		TEST_ASSERT(qobject_cast<RibbonButton*>(obj) == &info);
+
+		// nullptr is not ambiguous with the QAction constructors (RW-9)
+		RibbonButton nullButton(nullptr);
+		InformativeToolButton nullInfo(nullptr);
+		TEST_ASSERT(nullButton.parent() == nullptr && nullInfo.parent() == nullptr);
 	}
 
 	TEST_FUNCTION(directDefaultAction)
