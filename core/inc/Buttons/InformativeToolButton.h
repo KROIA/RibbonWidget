@@ -43,7 +43,8 @@ namespace RibbonWidget
 
         void setProgressColor(const QColor& color);
         const QColor& getProgressColor() const;
-        void setProgress(float percentage);
+        /// \param[in] fraction Progress from 0.0 (empty) to 1.0 (full); values outside are clamped, so 50 means full.
+        void setProgress(float fraction);
         float getProgress() const;
         void setProgressBarVerticalOffset(int offset);
 

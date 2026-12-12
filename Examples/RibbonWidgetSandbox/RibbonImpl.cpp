@@ -61,7 +61,7 @@ RibbonImpl::RibbonImpl(QToolBar* parent)
 
 	m_viewButtons.view2 = new RibbonWidget::InformativeToolButton("View 1", "View 1", ":/icons/file_2.png", true, groupEdit);
 	m_viewButtons.view2->setProgressColor(QColor(0, 255, 255));
-	m_viewButtons.view2->setProgress(50);
+	m_viewButtons.view2->setProgress(0.5f);
 	m_viewButtons.view3 = new RibbonWidget::InformativeToolButton("View 1", "View 1", ":/icons/file_2.png", true, groupEdit);
 
 	// Accent colour, like Office's contextual tabs
