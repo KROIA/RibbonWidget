@@ -1,7 +1,7 @@
 #define _USE_MATH_DEFINES
 #include <cmath>
 
-#include "utilities/LoadingCircle.h"
+#include "Utilities/LoadingCircle.h"
 
 
 

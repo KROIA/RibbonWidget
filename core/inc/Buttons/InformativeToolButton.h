@@ -6,9 +6,9 @@
 #include <QLabel>
 
 #include "RibbonWidget_base.h"
-#include "RibbonStructure/ribbonButton.h"
-#include "utilities/progressBar.h"
-#include "utilities/loadingCircle.h"
+#include "RibbonStructure/RibbonButton.h"
+#include "Utilities/ProgressBar.h"
+#include "Utilities/LoadingCircle.h"
 
 namespace RibbonWidget
 {

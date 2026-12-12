@@ -1,4 +1,4 @@
-#include "utilities/ProgressBar.h"
+#include "Utilities/ProgressBar.h"
 
 ProgressBar::ProgressBar()
 {
