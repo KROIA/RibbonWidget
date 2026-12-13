@@ -147,7 +147,7 @@ This project is licensed under the GNU Lesser General Public License v3.0 - see 
 
 | Version | Date | Summary |
 |---|---|---|
-| [1.4.0](changelogs/1.4.0.md) | 2026-12-13 | Two-line labels: frame-based break and width, soft hyphens, menu arrow room; no 48 × 48 minimum for icon-only buttons (#8) |
+| [1.4.0](changelogs/1.4.0.md) | 2026-12-13 | Two-line labels: frame-based break and width, soft hyphens, menu arrow room; no 48 × 48 minimum for icon-only buttons ([#8](https://github.com/KROIA/RibbonWidget/issues/8)) |
 | [1.3.0](changelogs/1.3.0.md) | 2026-12-13 | removeGroup/removeButton work, by-name buttons no longer crash, vertical toolbar at start, `RibbonButton` gets `Q_OBJECT` (rebuild) |
 | [1.2.0](changelogs/1.2.0.md) | 2026-12-13 | Accent colour per tab, two-line button labels, tab colours follow every palette switch |
 | [1.1.0](changelogs/1.1.0.md) | 2026-12-01 | Tab colors follow the palette (dark mode), `Ribbon::getTabBar()`, Enter/Return activates buttons |
