@@ -64,14 +64,23 @@ new RibbonButton(saveAction, groupEdit);   // appears in the group, tooltip "Sav
 
 ### Long labels on two lines
 By default a label that does not fit is elided. With `setLabelWrap(true)` a button shows a long label on
-two balanced lines (broken at a space or after a hyphen), like Office. Only the drawn label is wrapped:
-`text()`, the action's text and the tooltip keep one line, and a new text is wrapped again. A wrapping
-button reserves the height of two lines and is never narrower than its widest line.
+two balanced lines, like Office. It breaks at a space, after a hyphen or at a soft hyphen (U+00AD), once
+the label is wider than the text room of a 48 px button (48 px, or the icon if wider, minus twice the
+style's frame width). A soft hyphen shows as `-` at the end of the first line and is invisible otherwise.
+Only the drawn label is wrapped: `text()`, the action's text and the tooltip keep one line, and a new text
+is wrapped again. A wrapping button reserves the height of two lines and is its widest line plus twice the
+frame width plus 1 px wide (at least 48 px), plus the menu arrow when it has a menu.
 
 ```cpp
 auto* simulate = new RibbonButton("Simulation starten", "Start", ":/icons/play.png", true, groupEdit);
 simulate->setLabelWrap(true);   // "Simulation" / "starten"
+
+auto* supply = new RibbonButton(QString("Strom%1versorgung").arg(QChar(0x00AD)), "", ":/icons/power.png", true, groupEdit);
+supply->setLabelWrap(true);     // "Strom-" / "versorgung"
 ```
+
+Ribbon buttons have a 48 × 48 minimum while they show text (`minimumSizeHint()`); in
+`Qt::ToolButtonIconOnly` they can shrink to the icon.
 
 ### InformativeToolButton: progress and loading circle
 `InformativeToolButton` is a `RibbonButton` that can draw a progress bar, a loading circle and a flashing
@@ -138,6 +147,7 @@ This project is licensed under the GNU Lesser General Public License v3.0 - see 
 
 | Version | Date | Summary |
 |---|---|---|
+| [1.4.0](changelogs/1.4.0.md) | 2026-12-13 | Two-line labels: frame-based break and width, soft hyphens, menu arrow room; no 48 × 48 minimum for icon-only buttons (#8) |
 | [1.3.0](changelogs/1.3.0.md) | 2026-12-13 | removeGroup/removeButton work, by-name buttons no longer crash, vertical toolbar at start, `RibbonButton` gets `Q_OBJECT` (rebuild) |
 | [1.2.0](changelogs/1.2.0.md) | 2026-12-13 | Accent colour per tab, two-line button labels, tab colours follow every palette switch |
 | [1.1.0](changelogs/1.1.0.md) | 2026-12-01 | Tab colors follow the palette (dark mode), `Ribbon::getTabBar()`, Enter/Return activates buttons |
