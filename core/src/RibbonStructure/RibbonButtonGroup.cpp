@@ -70,11 +70,9 @@ namespace RibbonWidget
 	void RibbonButtonGroup::addButton(RibbonButton* button)
 	{
 		button->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-		if (!button->labelWrap()) // a wrapping button keeps its label-sized minimum
-			button->setMinimumSize(48, 48);
 		button->setAutoRaise(true);
 		button->setIconSize(QSize(32, 32));
-		button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+		button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); // the 48 x 48 minimum comes from minimumSizeHint()
 
 		//button->setParentGroup(this);
 		ui->horizontalLayout->addWidget(button);

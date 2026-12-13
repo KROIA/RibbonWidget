@@ -66,8 +66,6 @@ namespace RibbonWidget
 		if (m_labelWrap == wrap)
 			return;
 		m_labelWrap = wrap;
-		// A wrapping button takes its minimum from minimumSizeHint(), so the label is never elided
-		setMinimumSize(wrap ? QSize(0, 0) : QSize(48, 48));
 		updateGeometry();
 		update();
 	}
@@ -78,24 +76,39 @@ namespace RibbonWidget
 
 	QString RibbonButton::displayText() const
 	{
+		const QChar softHyphen(0x00AD);
 		const QString label = text();
-		if (!m_labelWrap || label.contains(QLatin1Char('\n')))
+		if (!m_labelWrap)
 			return label;
+		QString plain = label;
+		plain.remove(softHyphen);
+		if (label.contains(QLatin1Char('\n')))
+			return plain;
 		const QFontMetrics fm = fontMetrics();
 		const auto width = [&fm](const QString& s) { return fm.size(Qt::TextShowMnemonic, s).width(); };
-		int bestWidth = width(label);
-		if (bestWidth <= qMax(iconSize().width(), 48))
-			return label;
+		int bestWidth = width(plain);
+		// The text room of the smallest button: its base width without the frame
+		if (bestWidth <= qMax(iconSize().width(), 48) - 2 * frameWidth())
+			return plain;
 
-		// The break that gives the narrowest widest line
-		QString best = label;
+		// The break that gives the narrowest widest line: at a space, after a hyphen,
+		// or at a soft hyphen, which is then drawn as a hyphen
+		QString best = plain;
 		for (int i = 0; i < label.size() - 1; ++i)
 		{
 			const QChar c = label.at(i);
-			if (c != QLatin1Char(' ') && c != QLatin1Char('-'))
+			QString first;
+			if (c == QLatin1Char(' '))
+				first = label.left(i);
+			else if (c == QLatin1Char('-'))
+				first = label.left(i + 1);
+			else if (c == softHyphen)
+				first = label.left(i) + QLatin1Char('-');
+			else
 				continue;
-			const QString first = c == QLatin1Char(' ') ? label.left(i) : label.left(i + 1);
-			const QString second = label.mid(i + 1);
+			QString second = label.mid(i + 1);
+			first.remove(softHyphen);
+			second.remove(softHyphen);
 			if (first.trimmed().isEmpty() || second.trimmed().isEmpty())
 				continue;
 			const int w = qMax(width(first), width(second));
@@ -113,26 +126,33 @@ namespace RibbonWidget
 		if (!m_labelWrap || toolButtonStyle() != Qt::ToolButtonTextUnderIcon)
 			return QToolButton::sizeHint();
 
-		// As QToolButton::sizeHint(), with the wrapped label and room for two lines
+		// The widest line plus the frame and 1 px; the height has room for two lines
 		ensurePolished();
 		QStyleOptionToolButton opt;
 		initStyleOption(&opt);
 		const QFontMetrics fm = fontMetrics();
-		QSize textSize = fm.size(Qt::TextShowMnemonic, displayText())
+		const QSize textSize = fm.size(Qt::TextShowMnemonic, displayText())
 			.expandedTo(fm.size(Qt::TextShowMnemonic, QStringLiteral("X\nX")));
-		textSize.rwidth() += 2 * fm.horizontalAdvance(QLatin1Char(' '));
-		int w = qMax(opt.iconSize.width(), textSize.width());
+		int w = qMax(opt.iconSize.width(), textSize.width()) + 2 * frameWidth() + 1;
 		const int h = opt.iconSize.height() + 4 + textSize.height();
 		opt.rect.setSize(QSize(w, h));
-		if (popupMode() == QToolButton::MenuButtonPopup)
+		// Room for the menu arrow
+		if (popupMode() == QToolButton::MenuButtonPopup || (opt.features & QStyleOptionToolButton::HasMenu))
 			w += style()->pixelMetric(QStyle::PM_MenuButtonIndicator, &opt, this);
-		return style()->sizeFromContents(QStyle::CT_ToolButton, &opt, QSize(w, h), this);
+		return QSize(w, style()->sizeFromContents(QStyle::CT_ToolButton, &opt, QSize(w, h), this).height());
 	}
 	QSize RibbonButton::minimumSizeHint() const
 	{
-		if (!m_labelWrap)
+		// Icon-only: no 48 x 48 minimum, so a ribbon collapsed to icons can shrink
+		if (toolButtonStyle() == Qt::ToolButtonIconOnly)
 			return QToolButton::minimumSizeHint();
-		return sizeHint().expandedTo(QSize(48, 48));
+		// A wrapping label is never elided, a one-line label is elided below 48 px
+		return m_labelWrap ? sizeHint().expandedTo(QSize(48, 48)) : QSize(48, 48);
+	}
+
+	int RibbonButton::frameWidth() const
+	{
+		return style()->pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, this);
 	}
 
 	void RibbonButton::paintEvent(QPaintEvent* event)

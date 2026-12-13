@@ -6,6 +6,8 @@
 #include <QToolBar>
 #include <QAction>
 #include <QPointer>
+#include <QMenu>
+#include <QStyle>
 #include <vector>
 
 using namespace RibbonWidget;
@@ -26,6 +28,7 @@ public:
 		ADD_TEST(TST_ribbon::actionButton);
 		ADD_TEST(TST_ribbon::paletteSwitch);
 		ADD_TEST(TST_ribbon::labelWrap);
+		ADD_TEST(TST_ribbon::labelWrapMetrics);
 		ADD_TEST(TST_ribbon::accentColor);
 		ADD_TEST(TST_ribbon::tabWithGroups);
 		ADD_TEST(TST_ribbon::initialOrientation);
@@ -247,7 +250,7 @@ private:
 			TEST_ASSERT(btn->iconSize() == QSize(32, 32));
 			TEST_ASSERT(btn->toolButtonStyle() == Qt::ToolButtonTextUnderIcon);
 			TEST_ASSERT(btn->autoRaise());
-			TEST_ASSERT(btn->minimumSize() == QSize(48, 48));
+			TEST_ASSERT(btn->minimumSizeHint() == QSize(48, 48));
 			TEST_ASSERT(btn->text() == "Undo");
 			TEST_ASSERT(btn->toolTip() == "Undo (" + shortcut + ")");
 		}
@@ -336,7 +339,7 @@ private:
 		// Off by default: unchanged
 		TEST_ASSERT_FALSE(longBtn->labelWrap());
 		TEST_ASSERT(longBtn->displayText() == "Simulation starten");
-		TEST_ASSERT(longBtn->minimumSize() == QSize(48, 48));
+		TEST_ASSERT(longBtn->minimumSizeHint() == QSize(48, 48));
 		const QSize oneLine = longBtn->sizeHint();
 
 		longBtn->setLabelWrap(true);
@@ -359,7 +362,7 @@ private:
 		RibbonButton* later = new RibbonButton("Simulation starten", "", QIcon(), true);
 		later->setLabelWrap(true);
 		group->addButton(later);
-		TEST_ASSERT(later->minimumSize() == QSize(0, 0));
+		TEST_ASSERT(later->minimumSizeHint() == longBtn->minimumSizeHint());
 
 		// Action-bound: the action keeps one line, a new text is wrapped again
 		QAction action("Simulation starten");
@@ -381,7 +384,69 @@ private:
 
 		longBtn->setLabelWrap(false);
 		TEST_ASSERT(longBtn->displayText() == "Simulation starten");
-		TEST_ASSERT(longBtn->minimumSize() == QSize(48, 48));
+		TEST_ASSERT(longBtn->minimumSizeHint() == QSize(48, 48));
+	}
+
+	TEST_FUNCTION(labelWrapMetrics)
+	{
+		TEST_START;
+		QToolBar toolBar;
+		Ribbon* ribbon = new Ribbon(&toolBar);
+		RibbonTab* tab = new RibbonTab("Tab", QIcon(), {}, ribbon);
+		RibbonButtonGroup* group = new RibbonButtonGroup("Group", tab);
+		RibbonButton* btn = new RibbonButton("Simulation starten", "", QIcon(), true, group);
+		btn->setLabelWrap(true);
+		const QFontMetrics fm = btn->fontMetrics();
+		const int fw = btn->style()->pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, btn);
+
+		// Width: widest line plus the frame and 1 px
+		const int lines = fm.size(Qt::TextShowMnemonic, "Simulation\nstarten").width();
+		TEST_COMPARE(btn->sizeHint().width(), qMax(32, lines) + 2 * fw + 1);
+
+		// Break threshold: the text room of a 48 px button
+		RibbonButton* fits = new RibbonButton("i i", "", QIcon(), true, group);
+		fits->setLabelWrap(true);
+		TEST_ASSERT(fits->displayText() == "i i");
+		QString wide = "W W";
+		while (fm.size(Qt::TextShowMnemonic, wide).width() <= 48 - 2 * fw)
+			wide.prepend('W');
+		RibbonButton* breaks = new RibbonButton(wide, "", QIcon(), true, group);
+		breaks->setLabelWrap(true);
+		TEST_ASSERT(breaks->displayText().contains('\n'));
+
+		// Soft hyphens: a break shows '-', otherwise they are dropped
+		const QString shy(QChar(0x00AD));
+		RibbonButton* compound = new RibbonButton("Strom" + shy + "versorgungs" + shy + "netz", "", QIcon(), true, group);
+		compound->setLabelWrap(true);
+		TEST_ASSERT(compound->displayText().contains("-\n"));
+		TEST_ASSERT_FALSE(compound->displayText().contains(shy));
+		RibbonButton* shortShy = new RibbonButton("O" + shy + "K", "", QIcon(), true, group);
+		shortShy->setLabelWrap(true);
+		TEST_ASSERT(shortShy->displayText() == "OK");
+
+		// Menu button: room for the arrow
+		QMenu menu;
+		menu.addAction("Item");
+		RibbonButton* menuBtn = new RibbonButton("Simulation starten", "", QIcon(), true, group);
+		menuBtn->setLabelWrap(true);
+		menuBtn->setMenu(&menu);
+		menuBtn->setPopupMode(QToolButton::InstantPopup);
+		TEST_COMPARE(menuBtn->sizeHint().width(),
+			btn->sizeHint().width() + menuBtn->style()->pixelMetric(QStyle::PM_MenuButtonIndicator, nullptr, menuBtn));
+
+		// Icon-only: no 48 x 48 minimum, restored with text
+		QPixmap pixmap(32, 32);
+		pixmap.fill(Qt::red);
+		for (RibbonButton* b : { btn, fits })
+		{
+			b->setIcon(QIcon(pixmap)); // without an icon, Qt sizes an icon-only button by its text
+			b->setLabelWrap(b == btn);
+			b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+			TEST_ASSERT(b->minimumSizeHint().width() < 48);
+			b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+		}
+		TEST_ASSERT(btn->minimumSizeHint().width() >= 48);
+		TEST_ASSERT(fits->minimumSizeHint() == QSize(48, 48));
 	}
 
 	/// Colour of the tab bar pixel at a logical position
